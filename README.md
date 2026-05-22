@@ -47,7 +47,7 @@ Mở trình duyệt: `http://127.0.0.1:8000`
 Kiểm tra nhanh server:
 
 ```powershell
-curl http://127.0.0.1:8000/api/health
+curl.exe http://127.0.0.1:8000/api/health
 ```
 
 ## 4) API Endpoint
@@ -60,7 +60,7 @@ curl http://127.0.0.1:8000/api/health
 ### Vi du curl
 
 ```powershell
-curl -X POST "http://127.0.0.1:8000/api/transcribe" `
+curl.exe -X POST "http://127.0.0.1:8000/api/transcribe" `
   -F "file=@dataset/clips/common_voice_vi_21833241.mp3"
 ```
 
