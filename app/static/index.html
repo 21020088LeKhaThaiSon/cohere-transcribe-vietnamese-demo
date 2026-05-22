@@ -1,0 +1,929 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vietnamese STT Demo with Cohere</title>
+    <style>
+      :root {
+        --bg: #f3efe7;
+        --panel: #fffaf1;
+        --ink: #1d1b17;
+        --muted: #635a50;
+        --accent: #0f766e;
+        --danger: #b42318;
+        --border: rgba(36, 30, 24, 0.12);
+        --shadow: 0 18px 55px rgba(36, 30, 24, 0.12);
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        font-family: "Trebuchet MS", "Gill Sans", "Segoe UI", sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 16% 18%, rgba(15, 118, 110, 0.12) 0%, transparent 24%),
+          radial-gradient(circle at 82% 12%, rgba(180, 83, 9, 0.13) 0%, transparent 26%),
+          radial-gradient(circle at 72% 78%, rgba(15, 118, 110, 0.08) 0%, transparent 24%),
+          var(--bg);
+        min-height: 100vh;
+        padding: 28px;
+      }
+
+      .shell {
+        width: min(1240px, 100%);
+        margin: 0 auto;
+      }
+
+      .hero,
+      .layout {
+        display: grid;
+        gap: 18px;
+      }
+
+      .hero {
+        grid-template-columns: 1.4fr 0.9fr;
+        margin-bottom: 18px;
+      }
+
+      .layout {
+        grid-template-columns: 1.1fr 0.9fr;
+      }
+
+      .card,
+      .panel {
+        background: linear-gradient(180deg, rgba(255, 250, 241, 0.96), rgba(248, 241, 222, 0.98));
+        border: 1px solid var(--border);
+        border-radius: 22px;
+        box-shadow: var(--shadow);
+      }
+
+      .hero-card {
+        padding: 26px;
+      }
+
+      h1 {
+        margin: 0 0 12px;
+        font-size: clamp(2rem, 4vw, 3.4rem);
+        line-height: 1;
+        letter-spacing: -0.03em;
+      }
+
+      h2 {
+        margin: 0;
+        font-size: 1.22rem;
+      }
+
+      p {
+        margin: 0 0 12px;
+        line-height: 1.6;
+      }
+
+      .muted,
+      .meta,
+      .small-note {
+        color: var(--muted);
+      }
+
+      .badge-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 16px;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 12px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.62);
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+
+      .badge strong {
+        color: var(--ink);
+      }
+
+      .panel {
+        padding: 18px;
+      }
+
+      .side-card {
+        padding: 18px;
+      }
+
+      .panel-head,
+      .dropzone-actions,
+      .button-row,
+      .toolbar {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+
+      .panel-head,
+      .toolbar {
+        justify-content: space-between;
+      }
+
+      .panel-head {
+        margin-bottom: 14px;
+      }
+
+      .panel-head p {
+        margin: 4px 0 0;
+      }
+
+      .metric-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .metric {
+        padding: 12px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.68);
+        border: 1px solid rgba(36, 30, 24, 0.08);
+      }
+
+      .metric-value {
+        font-size: 1.08rem;
+        font-weight: 800;
+      }
+
+      .metric-label {
+        margin-top: 4px;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+
+      .controls {
+        display: grid;
+        gap: 14px;
+      }
+
+      .dropzone {
+        border: 1.5px dashed rgba(15, 118, 110, 0.34);
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.58);
+        padding: 18px;
+        transition: border-color 0.18s ease, transform 0.18s ease, background 0.18s ease;
+      }
+
+      .dropzone.dragover {
+        border-color: var(--accent);
+        background: rgba(15, 118, 110, 0.08);
+        transform: translateY(-1px);
+      }
+
+      .dropzone-title {
+        margin: 0 0 8px;
+        font-size: 1rem;
+        font-weight: 700;
+      }
+
+      .dropzone-subtitle {
+        margin: 0 0 12px;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+
+      input[type="file"] {
+        width: 100%;
+      }
+
+      .file-input {
+        width: min(100%, 360px);
+      }
+
+      button {
+        border: none;
+        border-radius: 14px;
+        padding: 11px 14px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+      }
+
+      button:hover {
+        transform: translateY(-1px);
+      }
+
+      .primary {
+        background: linear-gradient(135deg, var(--accent), #115e59);
+        color: white;
+        box-shadow: 0 10px 25px rgba(15, 118, 110, 0.28);
+      }
+
+      .secondary {
+        background: rgba(255, 255, 255, 0.78);
+        color: var(--ink);
+        border: 1px solid var(--border);
+      }
+
+      .ghost {
+        background: transparent;
+        color: var(--ink);
+        border: 1px solid var(--border);
+      }
+
+      button[disabled] {
+        opacity: 0.62;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      .status {
+        min-height: 24px;
+        font-weight: 700;
+        color: var(--accent);
+        margin-top: 10px;
+      }
+
+      .status.error {
+        color: var(--danger);
+      }
+
+      .selected-file {
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.62);
+        border: 1px solid var(--border);
+      }
+
+      .selected-file strong {
+        display: block;
+        margin-bottom: 4px;
+      }
+
+      .preview {
+        width: 100%;
+      }
+
+      .preview audio {
+        width: 100%;
+      }
+
+      .sample-grid,
+      .history-list {
+        display: grid;
+        gap: 10px;
+      }
+
+      .sample-item,
+      .history-item {
+        border-radius: 16px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.6);
+        padding: 12px 14px;
+      }
+
+      .sample-item {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 12px;
+        align-items: center;
+      }
+
+      .sample-item strong,
+      .history-item strong {
+        display: block;
+        margin-bottom: 4px;
+      }
+
+      .sample-item small,
+      .history-item p {
+        color: var(--muted);
+      }
+
+      .transcript {
+        width: 100%;
+        min-height: 280px;
+        resize: vertical;
+        border-radius: 18px;
+        border: 1px solid var(--border);
+        padding: 14px;
+        font-size: 1rem;
+        line-height: 1.65;
+        background: rgba(255, 255, 255, 0.76);
+      }
+
+      .empty-state {
+        border: 1px dashed rgba(36, 30, 24, 0.18);
+        background: rgba(255, 255, 255, 0.55);
+        border-radius: 16px;
+        padding: 18px;
+        color: var(--muted);
+      }
+
+      .footer-note {
+        margin-top: 16px;
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+
+      @media (max-width: 980px) {
+        .hero,
+        .layout {
+          grid-template-columns: 1fr;
+        }
+
+        body {
+          padding: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero">
+        <div class="card hero-card">
+          <h1>Vietnamese STT Demo with Cohere</h1>
+          <p>
+            Demo web hoàn chỉnh cho speech-to-text tiếng Việt. Bạn có thể upload file, thu âm, chọn mẫu có sẵn trong dataset, xem audio preview, và lưu transcript vào lịch sử.
+          </p>
+          <p class="muted">
+            Ứng dụng sử dụng trực tiếp Cohere Transcribe API và đã có kiểm tra kích thước tệp, kéo-thả (drag-and-drop), sao chép, tải xuống, chọn mẫu có sẵn, và lưu lịch sử cục bộ.
+          </p>
+          <div class="badge-row">
+            <div class="badge">Mô hình: <strong id="configModel">cohere-transcribe-03-2026</strong></div>
+            <div class="badge">Ngôn ngữ: <strong id="configLanguage">vi</strong></div>
+            <div class="badge">Tối đa: <strong id="configLimit">25 MB</strong></div>
+            <div class="badge">Định dạng: <strong id="configFormat">flac, mp3, mpeg, mpga, ogg, wav</strong></div>
+          </div>
+        </div>
+        <div class="card side-card">
+          <div class="panel-head">
+            <div>
+              <h2>Live stats</h2>
+              <p>Trang thái lưu nhanh cho mỗi lần demo.</p>
+            </div>
+          </div>
+          <div class="metric-grid">
+            <div class="metric">
+              <div class="metric-value" id="lastModelValue">-</div>
+              <div class="metric-label">Last model</div>
+            </div>
+            <div class="metric">
+              <div class="metric-value" id="lastFileValue">-</div>
+              <div class="metric-label">Last file</div>
+            </div>
+            <div class="metric">
+              <div class="metric-value" id="lastSizeValue">-</div>
+              <div class="metric-label">Last size</div>
+            </div>
+            <div class="metric">
+              <div class="metric-value" id="lastTranscriptValue">-</div>
+              <div class="metric-label">Transcript</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="layout">
+        <div>
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Upload & transcribe</h2>
+                <p>Kéo thả file vào khung bên dưới, hoặc chọn file audio từ máy của bạn</p>
+              </div>
+              <button id="reloadSamplesBtn" class="ghost" type="button">Reload samples</button>
+            </div>
+
+            <div class="controls">
+              <div id="dropzone" class="dropzone">
+                <p class="dropzone-title">Drag & drop audio here</p>
+                <p class="dropzone-subtitle">
+                  Hoặc chọn file .flac, .mp3, .mpeg, .mpga, .ogg, .wav. Kết quả từ Cohere sẽ hiện ra bên dưới.
+                </p>
+                <div class="dropzone-actions">
+                  <div class="file-input">
+                    <input id="audioFile" type="file" accept=".flac,.mp3,.mpeg,.mpga,.ogg,.wav,audio/*" />
+                  </div>
+                  <button id="micBtn" class="secondary" type="button">🎙️ Microphone</button>
+                  <button id="submitBtn" class="primary" type="button">Transcribe</button>
+                  <button id="clearBtn" class="secondary" type="button">Clear</button>
+                </div>
+              </div>
+
+              <div id="selectedFile" class="selected-file">
+                <strong>Chưa chọn file</strong>
+                <span>Chọn 1 file audio, hoặc nhấn 1 mẫu bên phải để tải sẵn.</span>
+              </div>
+
+              <div id="previewWrap" class="preview" hidden>
+                <audio id="audioPreview" controls></audio>
+              </div>
+
+              <div>
+                <div id="status" class="status"></div>
+                <div class="button-row" style="margin-top: 10px;">
+                  <button id="copyBtn" class="secondary" type="button">Copy transcript</button>
+                  <button id="downloadBtn" class="secondary" type="button">Download .txt</button>
+                  <button id="useHistoryBtn" class="ghost" type="button">Use last result</button>
+                </div>
+              </div>
+
+              <textarea
+                id="result"
+                class="transcript"
+                placeholder="Transcript sẽ hiển thị tại đây..."
+              ></textarea>
+            </div>
+          </section>
+        </div>
+
+        <div>
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Sample audio</h2>
+                <p>Tải nhanh mẫu có sẵn trong dữ liệu để demo ngay.</p>
+              </div>
+            </div>
+            <div id="sampleGrid" class="sample-grid"></div>
+          </section>
+
+          <section class="panel" style="margin-top: 18px;">
+            <div class="panel-head">
+              <div>
+                <h2>Recent history</h2>
+                <p>5 kết quả gần nhất được lưu trong trình duyệt.</p>
+              </div>
+            </div>
+            <div id="historyList" class="history-list"></div>
+          </section>
+        </div>
+      </div>
+
+      <p class="footer-note">
+        Demo này có trang health, config, sample endpoints, upload validation, và lưu history local để phục vụ trình bày.
+      </p>
+    </main>
+
+    <script>
+      const maxBytes = 25 * 1024 * 1024;
+      const allowedExts = ["flac", "mp3", "mpeg", "mpga", "ogg", "wav"];
+      const historyKey = "viet-stt-history";
+
+      const audioFileInput = document.getElementById("audioFile");
+      const submitBtn = document.getElementById("submitBtn");
+      const clearBtn = document.getElementById("clearBtn");
+      const statusEl = document.getElementById("status");
+      const resultEl = document.getElementById("result");
+      const copyBtn = document.getElementById("copyBtn");
+      const downloadBtn = document.getElementById("downloadBtn");
+      const selectedFileEl = document.getElementById("selectedFile");
+      const sampleGrid = document.getElementById("sampleGrid");
+      const historyList = document.getElementById("historyList");
+      const configModel = document.getElementById("configModel");
+      const configLanguage = document.getElementById("configLanguage");
+      const configLimit = document.getElementById("configLimit");
+      const configFormat = document.getElementById("configFormat");
+      const dropzone = document.getElementById("dropzone");
+      const reloadSamplesBtn = document.getElementById("reloadSamplesBtn");
+      const previewWrap = document.getElementById("previewWrap");
+      const audioPreview = document.getElementById("audioPreview");
+      const useHistoryBtn = document.getElementById("useHistoryBtn");
+      const lastTranscriptValue = document.getElementById("lastTranscriptValue");
+      const lastFileValue = document.getElementById("lastFileValue");
+      const lastModelValue = document.getElementById("lastModelValue");
+      const lastSizeValue = document.getElementById("lastSizeValue");
+      const micBtn = document.getElementById("micBtn");
+
+      let selectedFile = null;
+      let sampleFiles = [];
+      let lastTranscript = "";
+      let lastObjectUrl = "";
+      let isRecording = false;
+      let audioStream = null;
+      let audioContext = null;
+      let audioSource = null;
+      let processorNode = null;
+      let recordingSamples = [];
+      let recordingSampleRate = 44100;
+
+      function setStatus(message, isError = false) {
+        statusEl.textContent = message;
+        statusEl.classList.toggle("error", isError);
+      }
+
+      function escapeHtml(text) {
+        return String(text)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#39;");
+      }
+
+      function getExtension(filename) {
+        const parts = filename.split(".");
+        return parts.length > 1 ? parts.pop().toLowerCase() : "";
+      }
+
+      function updateSelectedFile(file) {
+        selectedFile = file;
+        if (!file) {
+          selectedFileEl.innerHTML = "<strong>Chưa chọn file</strong><span>Chọn 1 file audio, hoặc nhấn 1 mẫu bên phải để tải sẵn.</span>";
+          previewWrap.hidden = true;
+          audioPreview.removeAttribute("src");
+          if (lastObjectUrl) {
+            URL.revokeObjectURL(lastObjectUrl);
+            lastObjectUrl = "";
+          }
+          return;
+        }
+
+        const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+        selectedFileEl.innerHTML = `
+          <strong>${escapeHtml(file.name)}</strong>
+          <span>
+            Kích thước: ${sizeMb} MB · Loại: ${escapeHtml(file.type || "audio/*")}
+          </span>
+        `;
+
+        if (lastObjectUrl) {
+          URL.revokeObjectURL(lastObjectUrl);
+        }
+        lastObjectUrl = URL.createObjectURL(file);
+        audioPreview.src = lastObjectUrl;
+        previewWrap.hidden = false;
+      }
+
+      function loadHistory() {
+        try {
+          return JSON.parse(localStorage.getItem(historyKey) || "[]");
+        } catch {
+          return [];
+        }
+      }
+
+      function saveHistory(entries) {
+        localStorage.setItem(historyKey, JSON.stringify(entries.slice(0, 5)));
+      }
+
+      function renderHistory() {
+        const entries = loadHistory();
+        if (!entries.length) {
+          historyList.innerHTML = '<div class="empty-state">Chua co ket qua nao. Chay 1 lan transcribe de tao history.</div>';
+          return;
+        }
+
+        historyList.innerHTML = "";
+        entries.forEach((entry) => {
+          const item = document.createElement("div");
+          item.className = "history-item";
+          item.innerHTML = `
+            <strong>${escapeHtml(entry.filename || "unknown")}</strong>
+            <p>${escapeHtml((entry.text || "").slice(0, 220) || "(empty transcript)")}</p>
+            <div class="meta" style="margin-top: 8px;">${escapeHtml(entry.time || "")}</div>
+          `;
+          historyList.appendChild(item);
+        });
+      }
+
+      function pushHistory(filename, text) {
+        const entries = loadHistory();
+        entries.unshift({
+          filename,
+          text,
+          time: new Date().toLocaleString("vi-VN"),
+        });
+        saveHistory(entries);
+        renderHistory();
+      }
+
+      function setSampleButtons(items) {
+        sampleGrid.innerHTML = "";
+        if (!items.length) {
+          sampleGrid.innerHTML = '<div class="empty-state">Khong co mau audio nao.</div>';
+          return;
+        }
+
+        items.forEach((file) => {
+          const card = document.createElement("div");
+          card.className = "sample-item";
+          card.innerHTML = `
+            <div>
+              <strong>${escapeHtml(file.label)}</strong>
+              <small>${escapeHtml(file.reference || "")}</small>
+            </div>
+            <button class="secondary" type="button">Load</button>
+          `;
+          card.querySelector("button").addEventListener("click", () => loadSample(file));
+          sampleGrid.appendChild(card);
+        });
+      }
+
+      async function loadConfig() {
+        try {
+          const response = await fetch("/api/config");
+          const config = await response.json();
+          configModel.textContent = config.model || "cohere-transcribe-03-2026";
+          configLanguage.textContent = config.language || "vi";
+          configLimit.textContent = `${Math.round((config.max_file_size_bytes || maxBytes) / (1024 * 1024))} MB`;
+          configFormat.textContent = (config.supported_extensions || allowedExts).join(", ");
+          sampleFiles = config.samples || [];
+          setSampleButtons(sampleFiles);
+        } catch {
+          setSampleButtons([]);
+        }
+      }
+
+      async function loadSample(file) {
+        try {
+          setStatus(`Dang tai mau: ${file.label}`);
+          const response = await fetch(file.url);
+          if (!response.ok) {
+            throw new Error("Khong the tai mau audio.");
+          }
+
+          const blob = await response.blob();
+          const sample = new File([blob], file.filename, { type: blob.type || "audio/mpeg" });
+          updateSelectedFile(sample);
+          setStatus(`Da nap mau: ${file.label}`);
+        } catch (error) {
+          setStatus(error.message || "Khong the load sample.", true);
+        }
+      }
+
+      async function submitTranscribe() {
+        if (!selectedFile) {
+          setStatus("Ban chua chon file audio.", true);
+          return;
+        }
+
+        const ext = getExtension(selectedFile.name);
+        if (!allowedExts.includes(ext)) {
+          setStatus("Sai dinh dang file. Chi nhan flac/mp3/mpeg/mpga/ogg/wav.", true);
+          return;
+        }
+
+        if (selectedFile.size > maxBytes) {
+          setStatus("File vuot qua 25MB.", true);
+          return;
+        }
+
+        submitBtn.disabled = true;
+        setStatus("Dang transcribe voi Cohere...");
+
+        const formData = new FormData();
+        formData.append("file", selectedFile);
+
+        try {
+          const response = await fetch("/api/transcribe", {
+            method: "POST",
+            body: formData,
+          });
+
+          const payload = await response.json();
+          if (!response.ok) {
+            throw new Error(payload.detail || "Transcription failed.");
+          }
+
+          resultEl.value = payload.text || "";
+          lastTranscript = resultEl.value;
+          lastTranscriptValue.textContent = payload.text ? "Da co" : "Trong";
+          lastFileValue.textContent = payload.input_filename || selectedFile.name;
+          lastModelValue.textContent = payload.model || configModel.textContent;
+          lastSizeValue.textContent = `${((payload.file_size_bytes || selectedFile.size) / (1024 * 1024)).toFixed(2)} MB`;
+          pushHistory(payload.input_filename || selectedFile.name, lastTranscript);
+          setStatus("Transcribe thanh cong.");
+        } catch (error) {
+          setStatus(error.message || "Co loi xay ra.", true);
+        } finally {
+          submitBtn.disabled = false;
+        }
+      }
+
+      async function startMicrophoneRecording() {
+        try {
+          if (audioStream) {
+            audioStream.getTracks().forEach(track => track.stop());
+          }
+
+          audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextCtor) {
+            throw new Error("Browser does not support audio recording.");
+          }
+
+          audioContext = new AudioContextCtor();
+          recordingSampleRate = audioContext.sampleRate || 44100;
+          recordingSamples = [];
+          audioSource = audioContext.createMediaStreamSource(audioStream);
+          processorNode = audioContext.createScriptProcessor(4096, 1, 1);
+
+          processorNode.onaudioprocess = (event) => {
+            const input = event.inputBuffer.getChannelData(0);
+            recordingSamples.push(new Float32Array(input));
+          };
+
+          audioSource.connect(processorNode);
+          processorNode.connect(audioContext.destination);
+          isRecording = true;
+          micBtn.textContent = "⏹️ Stop Recording";
+          micBtn.style.background = "rgba(180, 35, 24, 0.2)";
+          setStatus("Dang ghi am tu microphone... Bam nut de dung lai.");
+        } catch (error) {
+          setStatus("Khong the truy cap microphone. Kiem tra quyen app.", true);
+          isRecording = false;
+          micBtn.textContent = "🎙️ Microphone";
+          micBtn.style.background = "";
+          await cleanupRecordingState();
+        }
+      }
+
+      async function stopMicrophoneRecording() {
+        if (!isRecording) {
+          return;
+        }
+
+        const wavBlob = encodeRecordingToWav(recordingSamples, recordingSampleRate);
+        const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, "-");
+        const recordedFile = new File([wavBlob], `recording_${timestamp}.wav`, { type: "audio/wav" });
+
+        updateSelectedFile(recordedFile);
+        isRecording = false;
+        micBtn.textContent = "🎙️ Microphone";
+        micBtn.style.background = "";
+        setStatus(`Ghi am thanh cong: ${recordedFile.name}. Bam 'Transcribe' de bat dau.`);
+        await cleanupRecordingState();
+      }
+
+      function encodeRecordingToWav(samples, sampleRate) {
+        const totalLength = samples.reduce((length, chunk) => length + chunk.length, 0);
+        const buffer = new ArrayBuffer(44 + totalLength * 2);
+        const view = new DataView(buffer);
+        const channelData = new Float32Array(totalLength);
+
+        let offset = 0;
+        for (const chunk of samples) {
+          channelData.set(chunk, offset);
+          offset += chunk.length;
+        }
+
+        writeWavHeader(view, sampleRate, 1, totalLength * 2);
+        floatTo16BitPCM(view, 44, channelData);
+        return new Blob([buffer], { type: "audio/wav" });
+      }
+
+      function writeWavHeader(view, sampleRate, channelCount, dataSize) {
+        const blockAlign = channelCount * 2;
+        const byteRate = sampleRate * blockAlign;
+
+        writeString(view, 0, "RIFF");
+        view.setUint32(4, 36 + dataSize, true);
+        writeString(view, 8, "WAVE");
+        writeString(view, 12, "fmt ");
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, channelCount, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, byteRate, true);
+        view.setUint16(32, blockAlign, true);
+        view.setUint16(34, 16, true);
+        writeString(view, 36, "data");
+        view.setUint32(40, dataSize, true);
+      }
+
+      function floatTo16BitPCM(view, offset, input) {
+        for (let i = 0; i < input.length; i += 1, offset += 2) {
+          const sample = Math.max(-1, Math.min(1, input[i]));
+          view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+        }
+      }
+
+      function writeString(view, offset, value) {
+        for (let i = 0; i < value.length; i += 1) {
+          view.setUint8(offset + i, value.charCodeAt(i));
+        }
+      }
+
+      async function cleanupRecordingState() {
+        if (processorNode) {
+          processorNode.disconnect();
+          processorNode = null;
+        }
+
+        if (audioSource) {
+          audioSource.disconnect();
+          audioSource = null;
+        }
+
+        if (audioContext && audioContext.state !== "closed") {
+          await audioContext.close();
+        }
+        audioContext = null;
+
+        if (audioStream) {
+          audioStream.getTracks().forEach((track) => track.stop());
+          audioStream = null;
+        }
+      }
+
+      function toggleMicrophone() {
+        if (isRecording) {
+          stopMicrophoneRecording();
+        } else {
+          startMicrophoneRecording();
+        }
+      }
+
+      submitBtn.addEventListener("click", submitTranscribe);
+
+      micBtn.addEventListener("click", toggleMicrophone);
+
+      clearBtn.addEventListener("click", () => {
+        if (isRecording) {
+          stopMicrophoneRecording();
+        }
+        audioFileInput.value = "";
+        resultEl.value = "";
+        lastTranscript = "";
+        updateSelectedFile(null);
+        lastTranscriptValue.textContent = "-";
+        lastFileValue.textContent = "-";
+        lastModelValue.textContent = "-";
+        lastSizeValue.textContent = "-";
+        setStatus("Đã xóa file và kết quả.");
+      });
+
+      useHistoryBtn.addEventListener("click", () => {
+        if (!lastTranscript) {
+          setStatus("Chưa có transcript gần nhất để dùng lại.", true);
+          return;
+        }
+        resultEl.value = lastTranscript;
+        setStatus("Đã tải lại transcript gần nhất.");
+      });
+
+      copyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(resultEl.value || "");
+          setStatus("Đã sao chép transcript vào clipboard.");
+        } catch {
+          setStatus("Không thể copy trên trình duyệt này.", true);
+        }
+      });
+
+      downloadBtn.addEventListener("click", () => {
+        const text = resultEl.value || "";
+        const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "transcript.txt";
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      reloadSamplesBtn.addEventListener("click", loadConfig);
+      audioFileInput.addEventListener("change", () => {
+        const file = audioFileInput.files?.[0];
+        if (file) {
+          updateSelectedFile(file);
+          setStatus(`Đã chọn file: ${file.name}`);
+        }
+      });
+
+      dropzone.addEventListener("dragover", (event) => {
+        event.preventDefault();
+        dropzone.classList.add("dragover");
+      });
+
+      dropzone.addEventListener("dragleave", () => {
+        dropzone.classList.remove("dragover");
+      });
+
+      dropzone.addEventListener("drop", (event) => {
+        event.preventDefault();
+        dropzone.classList.remove("dragover");
+        const file = event.dataTransfer.files?.[0];
+        if (file) {
+          updateSelectedFile(file);
+          setStatus(`Đã kéo thả file: ${file.name}`);
+        }
+      });
+
+      window.addEventListener("beforeunload", () => {
+        if (lastObjectUrl) {
+          URL.revokeObjectURL(lastObjectUrl);
+        }
+      });
+
+      loadConfig();
+      renderHistory();
+      updateSelectedFile(null);
+    </script>
+  </body>
+</html>
