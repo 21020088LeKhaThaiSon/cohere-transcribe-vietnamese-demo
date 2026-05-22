@@ -15,6 +15,14 @@ Nếu bạn không muốn dùng môi trường ảo (venv), có thể cài trự
 ```powershell
 pip install -r requirements.txt
 ```
+## 1.1) Tải dataset về thư mục `dataset/`
+
+Dataset Mozilla Common Voice Tiếng Việt được lưu trữ tại:
+
+https://mozilladatacollective.com/datasets/cmn2cojzk01gimm07zqlmypmn
+
+Hãy tải toàn bộ nội dung, giải nén và copy tất cả file ở thư mục `cv-corpus-25.0-2026-03-09/vi` , tạo thư mục `dataset/`, chuyển hết file sang thư mục `dataset/` ở thư mục gốc của project để các lệnh bên dưới hoạt động đúng.
+
 
 ## 2) Cấu hình biến môi trường
 
@@ -68,14 +76,6 @@ Bạn có thể load mẫu trực tiếp từ giao diện hoặc truy cập API:
 ## 5) Benchmark nhanh trên dataset
 
 Chạy batch nhỏ để lấy baseline WER/CER trên audio tiếng Việt trong Common Voice.
-
-## 5.1) Tải dataset về thư mục `dataset/`
-
-Dataset Mozilla Common Voice Tiếng Việt được lưu trữ tại:
-
-https://mozilladatacollective.com/datasets/cmn2cojzk01gimm07zqlmypmn
-
-Hãy tải toàn bộ nội dung, giải nén và tải hết file ở thư mục `cv-corpus-25.0-2026-03-09/vi` vào thư mục `dataset/` ở thư mục gốc của project để các lệnh bên dưới hoạt động đúng.
 
 ```powershell
 $env:COHERE_API_KEY="your_cohere_api_key_here"
