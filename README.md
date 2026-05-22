@@ -18,7 +18,7 @@ pip install -r requirements.txt
 
 ## 2) Cấu hình biến môi trường
 
-Tạo file `.env` dựa trên `.env.exampl`e và điền API key.
+Tạo file `.env` dựa trên `.env.example` và điền API key.
 
 ```env
 COHERE_API_KEY=your_cohere_api_key_here
