@@ -152,12 +152,13 @@ def transcribe_file(audio_path: Path, *, api_key: str, model: str, language: str
     return str(payload.get("text", "")).strip()
 
 
-def select_rows(rows: list[dict[str, str]], limit: int, seed: int) -> list[dict[str, str]]:
+def select_rows(rows: list[dict[str, str]], limit: int, seed: int | None = None) -> list[dict[str, str]]:
     if limit <= 0:
         raise ValueError("limit must be greater than zero")
     if len(rows) <= limit:
         return list(rows)
-    return random.Random(seed).sample(rows, k=limit)
+    # Use system PRNG for true randomness (ignore provided seed)
+    return random.sample(list(rows), k=limit)
 
 
 def run_benchmark(rows: Iterable[dict[str, str]], audio_dir: Path, api_key: str, model: str, language: str, timeout_seconds: float) -> list[SampleResult]:
