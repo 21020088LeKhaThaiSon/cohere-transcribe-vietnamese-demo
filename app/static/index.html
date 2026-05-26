@@ -574,7 +574,7 @@
       function renderHistory() {
         const entries = loadHistory();
         if (!entries.length) {
-          historyList.innerHTML = '<div class="empty-state">Chua co ket qua nao. Chay 1 lan transcribe de tao history.</div>';
+          historyList.innerHTML = '<div class="empty-state">Chưa có kết quả nào. Chạy 1 lần transcribe để tạo history.</div>';
           return;
         }
 
@@ -605,7 +605,7 @@
       function setSampleButtons(items) {
         sampleGrid.innerHTML = "";
         if (!items.length) {
-          sampleGrid.innerHTML = '<div class="empty-state">Khong co mau audio nao.</div>';
+          sampleGrid.innerHTML = '<div class="empty-state">Không có mẫu audio nào.</div>';
           return;
         }
 
@@ -641,40 +641,40 @@
 
       async function loadSample(file) {
         try {
-          setStatus(`Dang tai mau: ${file.label}`);
+          setStatus(`Đang tải mẫu: ${file.label}`);
           const response = await fetch(file.url);
           if (!response.ok) {
-            throw new Error("Khong the tai mau audio.");
+            throw new Error("Không thể tải mẫu audio.");
           }
 
           const blob = await response.blob();
           const sample = new File([blob], file.filename, { type: blob.type || "audio/mpeg" });
           updateSelectedFile(sample);
-          setStatus(`Da nap mau: ${file.label}`);
+          setStatus(`Đã nạp mẫu: ${file.label}`);
         } catch (error) {
-          setStatus(error.message || "Khong the load sample.", true);
+          setStatus(error.message || "Không thể load sample.", true);
         }
       }
 
       async function submitTranscribe() {
         if (!selectedFile) {
-          setStatus("Ban chua chon file audio.", true);
+          setStatus("Bạn chưa chọn file audio.", true);
           return;
         }
 
         const ext = getExtension(selectedFile.name);
         if (!allowedExts.includes(ext)) {
-          setStatus("Sai dinh dang file. Chi nhan flac/mp3/mpeg/mpga/ogg/wav.", true);
+          setStatus("Sai định dạng file. Chỉ nhận flac/mp3/mpeg/mpga/ogg/wav.", true);
           return;
         }
 
         if (selectedFile.size > maxBytes) {
-          setStatus("File vuot qua 25MB.", true);
+          setStatus("File vượt quá 25MB.", true);
           return;
         }
 
         submitBtn.disabled = true;
-        setStatus("Dang transcribe voi Cohere...");
+        setStatus("Đang transcribe với Cohere...");
 
         const formData = new FormData();
         formData.append("file", selectedFile);
@@ -692,14 +692,14 @@
 
           resultEl.value = payload.text || "";
           lastTranscript = resultEl.value;
-          lastTranscriptValue.textContent = payload.text ? "Da co" : "Trong";
+          lastTranscriptValue.textContent = payload.text ? "Đã có" : "Trống";
           lastFileValue.textContent = payload.input_filename || selectedFile.name;
           lastModelValue.textContent = payload.model || configModel.textContent;
           lastSizeValue.textContent = `${((payload.file_size_bytes || selectedFile.size) / (1024 * 1024)).toFixed(2)} MB`;
           pushHistory(payload.input_filename || selectedFile.name, lastTranscript);
-          setStatus("Transcribe thanh cong.");
+          setStatus("Transcribe thành công.");
         } catch (error) {
-          setStatus(error.message || "Co loi xay ra.", true);
+          setStatus(error.message || "Có lỗi xảy ra.", true);
         } finally {
           submitBtn.disabled = false;
         }
@@ -733,9 +733,9 @@
           isRecording = true;
           micBtn.textContent = "⏹️ Stop Recording";
           micBtn.style.background = "rgba(180, 35, 24, 0.2)";
-          setStatus("Dang ghi am tu microphone... Bam nut de dung lai.");
+          setStatus("Đang ghi âm từ microphone... Bấm nút để dừng lại.");
         } catch (error) {
-          setStatus("Khong the truy cap microphone. Kiem tra quyen app.", true);
+          setStatus("Không thể truy cập microphone. Kiểm tra quyền ứng dụng.", true);
           isRecording = false;
           micBtn.textContent = "🎙️ Microphone";
           micBtn.style.background = "";
@@ -756,7 +756,7 @@
         isRecording = false;
         micBtn.textContent = "🎙️ Microphone";
         micBtn.style.background = "";
-        setStatus(`Ghi am thanh cong: ${recordedFile.name}. Bam 'Transcribe' de bat dau.`);
+        setStatus(`Ghi âm thành công: ${recordedFile.name}. Bấm 'Transcribe' để bắt đầu.`);
         await cleanupRecordingState();
       }
 
